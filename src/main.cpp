@@ -1,3 +1,4 @@
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -7,6 +8,7 @@
 #include "report.hpp"
 #include "session.hpp"
 #include "stats.hpp"
+#include "suggest.hpp"
 #include "trend.hpp"
 
 using namespace fl;
@@ -20,9 +22,10 @@ static int usage() {
                  "  confusions   most common letter swaps\n"
                  "  weekly       accuracy and speed per week\n"
                  "  speed        accuracy by signer speed (letters per second)\n"
+                 "  suggest      fingerlog suggest <sessions.csv> <words.txt>: words to drill next\n"
                  "options:\n"
                  "  --learner NAME   --deck NAME   --since YYYY-MM-DD   --until YYYY-MM-DD\n"
-                 "  --top N          (confusions, default 10)\n";
+                 "  --top N          (confusions and suggest, default 10)\n";
     return 2;
 }
 
@@ -79,7 +82,13 @@ int main(int argc, char** argv) {
         return 1;
     }
     Options opt;
-    if (!parse_options(argc, argv, 3, opt)) return 2;
+    // suggest takes the word list as a third positional argument
+    int optstart = 3;
+    if (cmd == "suggest") {
+        if (argc < 4) return usage();
+        optstart = 4;
+    }
+    if (!parse_options(argc, argv, optstart, opt)) return 2;
     LoadResult res = load_sessions(in);
 
     if (cmd == "check") {
@@ -118,6 +127,28 @@ int main(int argc, char** argv) {
     if (cmd == "confusions") {
         Stats st = aggregate(res.items, opt.filter);
         print_confusions(std::cout, st, opt.top);
+        return 0;
+    }
+    if (cmd == "suggest") {
+        std::ifstream wf(argv[3]);
+        if (!wf) {
+            std::cerr << "cannot open " << argv[3] << "\n";
+            return 1;
+        }
+        std::vector<std::string> skipped;
+        std::vector<std::string> words = load_words(wf, skipped);
+        for (auto& s : skipped) std::cerr << "skipping word '" << s << "' (letters only)\n";
+        Stats st = aggregate(res.items, opt.filter);
+        if (st.items == 0) {
+            std::cerr << "no items match, suggestions would be a guess\n";
+            return 1;
+        }
+        for (auto& s : suggest(st, words, opt.top)) {
+            char row[96];
+            std::snprintf(row, sizeof row, "  %-12s %5.2f   %s\n", s.word.c_str(), s.score,
+                          s.weak.empty() ? "" : ("weak: " + s.weak).c_str());
+            std::cout << row;
+        }
         return 0;
     }
     return usage();
