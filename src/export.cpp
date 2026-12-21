@@ -1,6 +1,5 @@
 #include "export.hpp"
 
-#include <algorithm>
 #include <cstdio>
 
 #include "report.hpp"
