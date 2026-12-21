@@ -144,9 +144,10 @@ int main(int argc, char** argv) {
             return 1;
         }
         for (auto& s : suggest(st, words, opt.top)) {
+            std::string note = s.weak.empty() ? "" : "weak: " + s.weak;
             char row[96];
             std::snprintf(row, sizeof row, "  %-12s %5.2f   %s\n", s.word.c_str(), s.score,
-                          s.weak.empty() ? "" : ("weak: " + s.weak).c_str());
+                          note.c_str());
             std::cout << row;
         }
         return 0;

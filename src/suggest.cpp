@@ -21,8 +21,8 @@ std::vector<std::string> load_words(std::istream& in, std::vector<std::string>& 
     std::set<std::string> seen;
     std::string line;
     while (std::getline(in, line)) {
-        line = trim(line);
         if (!line.empty() && line.back() == '\r') line.pop_back();
+        line = trim(line);
         if (line.empty() || line[0] == '#') continue;
         std::string w;
         bool ok = true;
@@ -48,6 +48,12 @@ std::vector<Suggestion> suggest(const Stats& st, const std::vector<std::string>&
     for (int i = 0; i < 26; i++) weak[i] = letter_weakness(st.letters[i]);
     double dbl_weak = st.doubles.attempts >= 5 ? letter_weakness(st.doubles) : 0.0;
 
+    // a letter counts as weak when it is clearly worse than this learner's average
+    double avg = 0;
+    for (int i = 0; i < 26; i++) avg += weak[i];
+    avg /= 26;
+    const double weak_cut = avg + 0.05;
+
     std::vector<Suggestion> all;
     for (auto& w : words) {
         Suggestion s;
@@ -58,7 +64,7 @@ std::vector<Suggestion> suggest(const Stats& st, const std::vector<std::string>&
         for (size_t i = 0; i < w.size(); i++) {
             double x = weak[w[i] - 'A'];
             sum += x;
-            if (x > 0.25) weak_letters.insert(w[i]);
+            if (x > weak_cut) weak_letters.insert(w[i]);
             if (i > 0 && w[i] == w[i - 1]) has_double = true;
         }
         // sqrt so long words don't win just for being long

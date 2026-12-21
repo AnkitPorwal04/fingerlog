@@ -58,7 +58,31 @@ static void test_suggest() {
     CHECK(suggest(st, words, 50).size() == 4);
 }
 
+static void test_double_bonus() {
+    // learner never manages the second letter of a double
+    std::vector<Item> items;
+    for (int i = 0; i < 10; i++) items.push_back(mk("ANNA", "ANA"));
+    Stats st = aggregate(items, Filter{});
+    CHECK(st.doubles.attempts == 10);
+    CHECK(st.doubles.correct == 0);
+
+    // same letters, one with a double and one without
+    auto s = suggest(st, {"BOMT", "BOOT"}, 2);  // none of these letters were seen
+    CHECK(s[0].word == "BOOT");
+    CHECK(s[0].score > s[1].score);
+}
+
+static void test_crlf_words() {
+    std::istringstream in("anna \r\nbob\r\n");
+    std::vector<std::string> skipped;
+    auto w = load_words(in, skipped);
+    CHECK(w.size() == 2);
+    CHECK(skipped.empty());
+}
+
 int main() {
+    test_double_bonus();
+    test_crlf_words();
     test_words();
     test_weakness();
     test_suggest();
