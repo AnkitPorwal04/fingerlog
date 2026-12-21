@@ -11,6 +11,7 @@ endif()
 
 add_library(fingerlog_core
   src/csv.cpp
+  src/align.cpp
   src/session.cpp
 )
 target_compile_options(fingerlog_core PRIVATE -Wall -Wextra)
@@ -23,3 +24,14 @@ enable_testing()
 add_executable(test_csv tests/test_csv.cpp)
 target_link_libraries(test_csv PRIVATE fingerlog_core)
 add_test(NAME csv COMMAND test_csv)
+
+add_executable(test_align tests/test_align.cpp)
+target_link_libraries(test_align PRIVATE fingerlog_core)
+add_test(NAME align COMMAND test_align)
+
+# run the real binary on the sample log
+add_test(NAME smoke_check
+  COMMAND fingerlog check ${CMAKE_SOURCE_DIR}/data/sample_sessions.csv)
+set_tests_properties(smoke_check PROPERTIES PASS_REGULAR_EXPRESSION "570 items ok, 0 rejected")
+add_test(NAME smoke_explain
+  COMMAND fingerlog explain ${CMAKE_SOURCE_DIR}/data/sample_sessions.csv)
