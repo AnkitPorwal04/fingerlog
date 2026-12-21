@@ -75,7 +75,22 @@ static void test_odd_files() {
     LoadResult r = load_sessions(in);
     CHECK(r.items.size() == 1);
     CHECK(r.errors.size() == 1);
-    CHECK(r.items[0].answer == "anna");
+    CHECK(r.items[0].answer == "ANNA");
+}
+
+static void test_normalize() {
+    CHECK(normalize_answer("hello") == "HELLO");
+    CHECK(normalize_answer("h-e-l-l-o") == "HELLO");
+    CHECK(normalize_answer(" H e L l O ") == "HELLO");
+    CHECK(normalize_answer("???").empty());
+
+    std::istringstream in(
+        "2026-11-02,mira,names,hello,h-e-l-l-o,3100,2.5\n"
+        "2026-11-02,mira,names,hello,hello?,3100,2.5\n");
+    LoadResult r = load_sessions(in);
+    CHECK(r.items.size() == 2);
+    CHECK(r.items[0].answer == "HELLO");
+    CHECK(r.items[1].answer == "HELLO");
 }
 
 int main() {
@@ -83,5 +98,6 @@ int main() {
     test_dates();
     test_load();
     test_odd_files();
+    test_normalize();
     TEST_MAIN_END();
 }

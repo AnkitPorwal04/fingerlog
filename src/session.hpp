@@ -31,6 +31,9 @@ struct LoadResult {
     std::vector<std::string> errors;
 };
 
+// keeps letters only, uppercased
+std::string normalize_answer(const std::string& s);
+
 LoadResult load_sessions(std::istream& in);
 
 }  // namespace fl
