@@ -61,6 +61,15 @@ static std::string upper(std::string s) {
     return s;
 }
 
+// "h-e-l-l-o", "Hello " and "h e l l o" all become HELLO
+std::string normalize_answer(const std::string& s) {
+    std::string out;
+    for (char c : s)
+        if (std::isalpha(static_cast<unsigned char>(c)))
+            out += static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+    return out;
+}
+
 LoadResult load_sessions(std::istream& in) {
     LoadResult res;
     std::string line;
@@ -102,7 +111,7 @@ LoadResult load_sessions(std::istream& in) {
             continue;
         }
         it.target = upper(f[3]);
-        it.answer = f[4];
+        it.answer = normalize_answer(f[4]);
         char* end = nullptr;
         long ms = std::strtol(f[5].c_str(), &end, 10);
         if (f[5].empty() || *end != '\0' || ms < 0) {
